@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TECH STORE — ონლაინ მაღაზია</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#f5f7fb;--ink:#172033;--muted:#697386;--blue:#315efb;--line:#e6eaf1;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,sans-serif}
+header{background:#101828;color:white;padding:18px 5%;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{font-size:22px;font-weight:800;letter-spacing:.5px}.header-actions{display:flex;gap:10px;align-items:center}
+button,.btn{border:0;border-radius:10px;padding:11px 15px;font-weight:700;cursor:pointer;background:var(--blue);color:white}
+button.secondary{background:#263449}button.light{background:#eef2ff;color:#2748c7}
+main{max-width:1180px;margin:28px auto;padding:0 18px}
+.hero{background:linear-gradient(120deg,#172554,#315efb);color:white;border-radius:20px;padding:34px;margin-bottom:22px}
+.hero h1{font-size:clamp(25px,4vw,40px);margin:0 0 8px}.hero p{margin:0;color:#dce5ff}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+input,select,textarea{border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;background:white}
+#search{flex:1;min-width:190px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 4px 18px #1720330a}
+.card img{width:100%;height:180px;object-fit:cover;background:#eef1f6}.card-body{padding:15px}
+.tag{font-size:12px;color:#315efb;font-weight:700}.card h3{margin:8px 0}.desc{font-size:13px;color:var(--muted);min-height:32px}.price{font-size:20px;font-weight:800;margin:12px 0}
+.empty{background:white;border:1px dashed #cbd3e1;border-radius:15px;padding:30px;text-align:center;color:var(--muted)}
+footer{text-align:center;padding:30px;color:var(--muted)}
+.modal{position:fixed;inset:0;background:#0b1220aa;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.show{display:flex}.panel{background:white;border-radius:16px;padding:22px;width:min(520px,100%);max-height:90vh;overflow:auto}
+.panel h2{margin-top:0}.form{display:grid;gap:10px}.form label{font-size:13px;font-weight:700}.form input,.form textarea,.form select{width:100%;margin-top:5px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.adminbar{display:none;background:#eaf0ff;border:1px solid #d7e1ff;border-radius:12px;padding:12px;margin:15px 0;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.small{font-size:12px;color:var(--muted)}.card-actions{display:flex;gap:7px}.card-actions button{flex:1;padding:9px 6px;font-size:12px}
+.notice{padding:12px;border-radius:10px;background:#fff7e6;color:#805500;font-size:13px;margin:12px 0}
+@media(max-width:600px){header{padding:15px}.hero{padding:25px}.card img{height:160px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand" id="brand">TECH STORE</div>
+  <div class="header-actions">
+    <button class="secondary" id="adminBtn">ადმინისტრატორი</button>
+  </div>
+</header>
+<main>
+  <section class="hero"><h1>ტექნიკა მარტივად</h1><p>შეარჩიე სასურველი პროდუქტი ჩვენს ონლაინ მაღაზიაში.</p></section>
+  <div class="adminbar" id="adminbar">
+    <strong>ადმინისტრატორის რეჟიმი ჩართულია</strong>
+    <div class="row" style="flex:0 1 auto">
+      <button id="addBtn">პროდუქტის დამატება</button>
+      <button class="secondary" id="logoutBtn">გასვლა</button>
+    </div>
+  </div>
+  <div class="toolbar">
+    <input id="search" placeholder="პროდუქტის ძებნა...">
+    <select id="category"><option value="">ყველა კატეგორია</option></select>
+  </div>
+  <div id="products" class="grid"><div class="empty">პროდუქტები იტვირთება...</div></div>
+</main>
+<footer>© <span id="year"></span> TECH STORE</footer>
+
+<div class="modal" id="loginModal">
+ <div class="panel">
+  <h2>ადმინისტრატორის შესვლა</h2>
+  <form class="form" id="loginForm">
+   <label>ელფოსტა<input type="email" id="email" required autocomplete="username"></label>
+   <label>პაროლი<input type="password" id="password" required autocomplete="current-password"></label>
+   <div class="row"><button type="submit">შესვლა</button><button type="button" class="secondary closeModal">გაუქმება</button></div>
+  </form>
+  <p class="small">შედი იმ ელფოსტითა და პაროლით, რომლითაც Supabase-ში მომხმარებელი შექმენი.</p>
+ </div>
+</div>
+
+<div class="modal" id="productModal">
+ <div class="panel">
+  <h2 id="formTitle">პროდუქტის დამატება</h2>
+  <form class="form" id="productForm">
+   <input type="hidden" id="productId">
+   <label>პროდუქტის სახელი<input id="pname" required maxlength="120"></label>
+   <div class="row">
+    <label>ფასი (₾)<input id="pprice" type="number" min="0" step="0.01" required></label>
+    <label>კატეგორია<input id="pcategory" placeholder="მაგ. ტელეფონები"></label>
+   </div>
+   <label>აღწერა<textarea id="pdescription" rows="3"></textarea></label>
+   <label>ფოტო<input id="pimage" type="file" accept="image/*"></label>
+   <div class="small" id="imageHelp">თუ ფოტოს არ აირჩევ, არსებული ფოტო შენარჩუნდება (რედაქტირებისას).</div>
+   <div class="row"><button type="submit">შენახვა</button><button type="button" class="secondary closeModal">გაუქმება</button></div>
+  </form>
+ </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://itwuwozqtekvjtvugavq.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Dar9BOZuGLAIuJiZc9wW1Q_qLLZHTga";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const TABLE = "product";
+const BUCKET = "product-images";
+let isAdmin = false, allProducts = [];
+
+const $ = id => document.getElementById(id);
+$("year").textContent = new Date().getFullYear();
+
+function showModal(id){$(id).classList.add("show")}
+function hideModals(){document.querySelectorAll(".modal").forEach(m=>m.classList.remove("show"))}
+document.querySelectorAll(".closeModal").forEach(b=>b.addEventListener("click",hideModals));
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)hideModals()}));
+
+async function refreshAuth(){
+ const {data:{session}} = await db.auth.getSession();
+ isAdmin = !!session;
+ $("adminbar").style.display = isAdmin ? "flex" : "none";
+ $("adminBtn").style.display = isAdmin ? "none" : "inline-block";
+ renderProducts();
+}
+db.auth.onAuthStateChange(()=>refreshAuth());
+
+async function loadProducts(){
+ const {data,error} = await db.from(TABLE).select("*").order("id",{ascending:false});
+ if(error){$("products").innerHTML='<div class="empty">პროდუქტების ჩატვირთვა ვერ მოხერხდა. გადაამოწმე ცხრილის სახელი და წვდომის წესები.</div>';console.error(error);return}
+ allProducts = data || [];
+ const cats = [...new Set(allProducts.map(p=>p.category).filter(Boolean))].sort();
+ $("category").innerHTML='<option value="">ყველა კატეგორია</option>'+cats.map(c=>`<option>${escapeHtml(c)}</option>`).join("");
+ renderProducts();
+}
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderProducts(){
+ const q=$("search").value.toLowerCase(), cat=$("category").value;
+ const list=allProducts.filter(p=>(!cat||p.category===cat)&&(`${p.name} ${p.description||""} ${p.category||""}`).toLowerCase().includes(q));
+ if(!list.length){$("products").innerHTML='<div class="empty">პროდუქტები ჯერ არ არის დამატებული.</div>';return}
+ $("products").innerHTML=list.map(p=>`
+ <article class="card">
+  ${p.image_url?`<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}">`:'<div style="height:180px;display:grid;place-items:center;color:#9aa4b2">ფოტო არ არის</div>'}
+  <div class="card-body">
+   <div class="tag">${escapeHtml(p.category||"ტექნიკა")}</div>
+   <h3>${escapeHtml(p.name)}</h3>
+   <div class="desc">${escapeHtml(p.description||"")}</div>
+   <div class="price">${Number(p.price||0).toLocaleString("ka-GE")} ₾</div>
+   ${isAdmin?`<div class="card-actions"><button class="light" onclick="editProduct('${String(p.id).replace(/'/g,"")}')">რედაქტირება</button><button class="secondary" onclick="deleteProduct('${String(p.id).replace(/'/g,"")}')">წაშლა</button></div>`:""}
+  </div>
+ </article>`).join("");
+}
+$("search").addEventListener("input",renderProducts);
+$("category").addEventListener("change",renderProducts);
+
+$("adminBtn").onclick=()=>showModal("loginModal");
+$("loginForm").onsubmit=async e=>{
+ e.preventDefault();
+ const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});
+ if(error){alert("შესვლა ვერ მოხერხდა: "+error.message);return}
+ hideModals();await refreshAuth();
+};
+$("logoutBtn").onclick=async()=>{await db.auth.signOut();await refreshAuth()};
+$("addBtn").onclick=()=>{
+ $("productForm").reset();$("productId").value="";$("formTitle").textContent="პროდუქტის დამატება";showModal("productModal");
+};
+window.editProduct=id=>{
+ const p=allProducts.find(x=>String(x.id)===String(id));if(!p)return;
+ $("productId").value=p.id;$("pname").value=p.name||"";$("pprice").value=p.price||0;
+ $("pcategory").value=p.category||"";$("pdescription").value=p.description||"";
+ $("pimage").value="";$("formTitle").textContent="პროდუქტის რედაქტირება";showModal("productModal");
+};
+window.deleteProduct=async id=>{
+ if(!confirm("ნამდვილად გსურს პროდუქტის წაშლა?"))return;
+ const {error}=await db.from(TABLE).delete().eq("id",id);
+ if(error){alert("შეცდომა: "+error.message);return}await loadProducts();
+};
+$("productForm").onsubmit=async e=>{
+ e.preventDefault();if(!isAdmin){alert("ადმინისტრატორის ავტორიზაცია საჭიროა");return}
+ const id=$("productId").value;
+ let imageUrl=null;
+ const file=$("pimage").files[0];
+ if(file){
+  const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-zA-Z0-9]/g,"");
+  const path=`${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+  const {error:upErr}=await db.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type});
+  if(upErr){alert("ფოტოს ატვირთვა ვერ მოხერხდა: "+upErr.message);return}
+  imageUrl=db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+ }
+ const payload={name:$("pname").value.trim(),price:Number($("pprice").value),category:$("pcategory").value.trim(),description:$("pdescription").value.trim()};
+ if(imageUrl)payload.image_url=imageUrl;
+ let result=id?await db.from(TABLE).update(payload).eq("id",id):await db.from(TABLE).insert(payload);
+ if(result.error){alert("შენახვა ვერ მოხერხდა: "+result.error.message);return}
+ hideModals();await loadProducts();
+};
+loadProducts();refreshAuth();
+</script>
+</body>
+</html>
