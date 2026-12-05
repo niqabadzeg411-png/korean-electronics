@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TECH STORE — ონლაინ მაღაზია</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#f4f7fb;
+  --ink:#0f172a;
+  --muted:#64748b;
+  --blue:#2563eb;
+  --blue-dark:#1d4ed8;
+  --line:#e2e8f0;
+  --card:#ffffff;
+  --shadow:0 10px 25px -10px rgba(15,23,42,.12);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:'Noto Sans Georgian',Arial,sans-serif;
+  line-height:1.5;
+}
+header{
+  position:sticky;
+  top:0;
+  z-index:20;
+  background:rgba(15,23,42,.92);
+  backdrop-filter:blur(10px);
+  color:#fff;
+  padding:16px 5%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.brand{
+  font-size:21px;
+  font-weight:800;
+  letter-spacing:.6px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.brand-badge{
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  background:#38bdf8;
+  box-shadow:0 0 12px #38bdf8;
+}
+.header-actions{display:flex;gap:10px;align-items:center}
+button,.btn{
+  border:0;
+  border-radius:11px;
+  padding:11px 16px;
+  font-family:inherit;
+  font-size:13.5px;
+  font-weight:700;
+  cursor:pointer;
+  background:var(--blue);
+  color:#fff;
+  transition:transform .15s ease, background .2s ease, box-shadow .2s ease;
+}
+button:hover,.btn:hover{
+  background:var(--blue-dark);
+  transform:translateY(-1px);
+  box-shadow:0 6px 16px rgba(37,99,235,.25);
+}
+button:active{transform:translateY(0)}
+button.secondary{background:#1e293b;color:#f8fafc}
+button.secondary:hover{background:#334155;box-shadow:none}
+button.light{background:#eff6ff;color:#1d4ed8}
+button.light:hover{background:#dbeafe;box-shadow:none}
+main{max-width:1200px;margin:28px auto;padding:0 18px}
+.hero{
+  background:linear-gradient(125deg,#0f172a 0%,#1e3a8a 55%,#2563eb 100%);
+  color:#fff;
+  border-radius:24px;
+  padding:40px 36px;
+  margin-bottom:24px;
+  box-shadow:0 20px 35px -15px rgba(29,78,216,.35);
+}
+.hero h1{font-size:clamp(26px,4vw,42px);margin:0 0 10px;font-weight:800;letter-spacing:-.4px}
+.hero p{margin:0;color:#dbeafe;font-size:15.5px;max-width:560px}
+.toolbar{
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  margin:20px 0 24px;
+  align-items:center;
+}
+input,select,textarea{
+  border:1px solid var(--line);
+  border-radius:11px;
+  padding:12px 14px;
+  font-family:inherit;
+  font-size:14px;
+  color:var(--ink);
+  background:#fff;
+  transition:border-color .2s ease, box-shadow .2s ease;
+}
+input:focus,select:focus,textarea:focus{
+  outline:none;
+  border-color:var(--blue);
+  box-shadow:0 0 0 3px rgba(37,99,235,.14);
+}
+#search{flex:1;min-width:220px}
+#category{min-width:190px;cursor:pointer}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
+  gap:20px;
+}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:18px;
+  overflow:hidden;
+  box-shadow:var(--shadow);
+  display:flex;
+  flex-direction:column;
+  transition:transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+.card:hover{
+  transform:translateY(-4px);
+  box-shadow:0 16px 30px -12px rgba(15,23,42,.18);
+  border-color:#cbd5e1;
+}
+.card img{
+  width:100%;
+  height:190px;
+  object-fit:cover;
+  background:#f1f5f9;
+  display:block;
+}
+.no-photo{
+  height:190px;
+  display:grid;
+  place-items:center;
+  background:linear-gradient(180deg,#f8fafc,#eef2f6);
+  color:#94a3b8;
+  font-size:13.5px;
+  font-weight:600;
+}
+.card-body{
+  padding:17px;
+  display:flex;
+  flex-direction:column;
+  flex:1;
+}
+.tag{
+  display:inline-block;
+  align-self:flex-start;
+  font-size:11.5px;
+  color:var(--blue);
+  background:#eff6ff;
+  padding:4px 10px;
+  border-radius:999px;
+  font-weight:700;
+}
+.card h3{margin:10px 0 6px;font-size:17px;font-weight:800}
+.desc{
+  font-size:13.5px;
+  color:var(--muted);
+  min-height:38px;
+  margin-bottom:14px;
+  flex:1;
+}
+.price{
+  font-size:21px;
+  font-weight:800;
+  color:var(--ink);
+  margin:4px 0 12px;
+}
+.empty{
+  grid-column:1/-1;
+  background:#fff;
+  border:1.5px dashed #cbd5e1;
+  border-radius:18px;
+  padding:40px 24px;
+  text-align:center;
+  color:var(--muted);
+  font-size:15px;
+}
+footer{
+  text-align:center;
+  padding:32px 18px;
+  color:var(--muted);
+  font-size:13.5px;
+  margin-top:36px;
+}
+.modal{
+  position:fixed;
+  inset:0;
+  background:rgba(15,23,42,.6);
+  backdrop-filter:blur(4px);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+  z-index:50;
+}
+.modal.show{display:flex}
+.panel{
+  background:#fff;
+  border-radius:20px;
+  padding:24px;
+  width:min(520px,100%);
+  max-height:90vh;
+  overflow:auto;
+  box-shadow:0 25px 50px -12px rgba(0,0,0,.3);
+}
+.panel h2{margin:0 0 14px;font-size:20px;font-weight:800}
+.form{display:grid;gap:12px}
+.form label{font-size:13px;font-weight:700;color:#1e293b}
+.form input,.form textarea,.form select{width:100%;margin-top:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1}
+.adminbar{
+  display:none;
+  background:#eff6ff;
+  border:1px solid #bfdbfe;
+  border-radius:14px;
+  padding:14px 18px;
+  margin:16px 0;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.small{font-size:12px;color:var(--muted);margin-top:10px}
+.card-actions{display:flex;gap:8px}
+.card-actions button{flex:1;padding:9px 8px;font-size:12.5px}
+@media(max-width:600px){
+  header{padding:14px 16px}
+  .hero{padding:26px 22px;border-radius:18px}
+  .card img,.no-photo{height:165px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand" id="brand"><span class="brand-badge"></span>TECH STORE</div>
+  <div class="header-actions">
+    <button class="secondary" id="adminBtn">ადმინისტრატორი</button>
+  </div>
+</header>
+<main>
+  <section class="hero">
+    <h1>ტექნიკა მარტივად</h1>
+    <p>შეარჩიე სასურველი პროდუქტი ჩვენს ონლაინ მაღაზიაში.</p>
+  </section>
+  <div class="adminbar" id="adminbar">
+    <strong>ადმინისტრატორის რეჟიმი ჩართულია</strong>
+    <div class="row" style="flex:0 1 auto">
+      <button id="addBtn">პროდუქტის დამატება</button>
+      <button class="secondary" id="logoutBtn">გასვლა</button>
+    </div>
+  </div>
+  <div class="toolbar">
+    <input id="search" placeholder="პროდუქტის ძებნა...">
+    <select id="category"><option value="">ყველა კატეგორია</option></select>
+  </div>
+  <div id="products" class="grid"><div class="empty">პროდუქტები იტვირთება...</div></div>
+</main>
+<footer>© <span id="year"></span> TECH STORE</footer>
+
+<div class="modal" id="loginModal">
+ <div class="panel">
+  <h2>ადმინისტრატორის შესვლა</h2>
+  <form class="form" id="loginForm">
+   <label>ელფოსტა<input type="email" id="email" required autocomplete="username"></label>
+   <label>პაროლი<input type="password" id="password" required autocomplete="current-password"></label>
+   <div class="row"><button type="submit">შესვლა</button><button type="button" class="secondary closeModal">გაუქმება</button></div>
+  </form>
+  <p class="small">შედი იმ ელფოსტითა და პაროლით, რომლითაც Supabase-ში მომხმარებელი შექმენი.</p>
+ </div>
+</div>
+
+<div class="modal" id="productModal">
+ <div class="panel">
+  <h2 id="formTitle">პროდუქტის დამატება</h2>
+  <form class="form" id="productForm">
+   <input type="hidden" id="productId">
+   <label>პროდუქტის სახელი<input id="pname" required maxlength="120"></label>
+   <div class="row">
+    <label>ფასი (₾)<input id="pprice" type="number" min="0" step="0.01" required></label>
+    <label>კატეგორია<input id="pcategory" placeholder="მაგ. ტელეფონები"></label>
+   </div>
+   <label>აღწერა<textarea id="pdescription" rows="3"></textarea></label>
+   <label>ფოტო<input id="pimage" type="file" accept="image/*"></label>
+   <div class="small" id="imageHelp">თუ ფოტოს არ აირჩევ, არსებული ფოტო შენარჩუნდება (რედაქტირებისას).</div>
+   <div class="row"><button type="submit">შენახვა</button><button type="button" class="secondary closeModal">გაუქმება</button></div>
+  </form>
